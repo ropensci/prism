@@ -132,7 +132,7 @@ get_prism_dailys <- function(type, minDate = NULL, maxDate =  NULL,
         uri = uris[[i]], 
         keepZip =  keepZip, 
         returnName = TRUE,
-        overwrite = FALSE
+        overwrite = overwrite
       )
       
       if (!is.null(tmp_pd)) {
