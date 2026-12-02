@@ -120,31 +120,13 @@ get_prism_normals <- function(type, resolution, mon = NULL, annual = FALSE,
   }
  
   uris <- gen_prism_normals_url(call_mon, type, resolution)
-  
-  mpb <- txtProgressBar(min = 0, max =length(uris), style = 3)
-  on.exit(close(mpb), add = TRUE)
-  
-  pd <- character(length(uris))
-  
-  for (i in seq_along(uris)) {
-    tmp_pd <- prism_webservice(
-      uris[i],
-      keepZip = keepZip,
-      normals = TRUE,
-      returnName = TRUE,
-      overwrite = overwrite
-    )
-    
-    if (!is.null(tmp_pd)) {
-      pd[[i]] <- tmp_pd
-    }
-    
-    setTxtProgressBar(mpb, i)
-  }
-  
-  pd <- pd[nzchar(pd)]
-  
-  invisible(pd)
+
+  prism_download_uris(
+    uris,
+    keepZip = keepZip,
+    overwrite = overwrite,
+    normals = TRUE
+  )
 }
 
 get_days_from_mon_ann <- function(mon, annual) 

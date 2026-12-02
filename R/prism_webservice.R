@@ -142,6 +142,52 @@ prism_webservice <- function(uri, keepZip = FALSE, returnName = FALSE,
   }
 }
 
+prism_download_uris <- function(uris, keepZip, overwrite, normals = FALSE) {
+  if (!is.logical(normals) ||
+      !(length(normals) == 1L || length(normals) == length(uris))) {
+    stop(
+      "`normals` must be a logical value or have one value per URI.",
+      call. = FALSE
+    )
+  }
+
+  if (length(normals) == 1L) {
+    normals <- rep(normals, length(uris))
+  }
+
+  progress_max <- max(length(uris), 1L)
+  download_pb <- utils::txtProgressBar(
+    min = 0,
+    max = progress_max,
+    style = 3
+  )
+  on.exit(close(download_pb), add = TRUE)
+
+  pd <- character(length(uris))
+
+  if (length(uris) == 0L) {
+    utils::setTxtProgressBar(download_pb, progress_max)
+  } else {
+    for (i in seq_along(uris)) {
+      tmp_pd <- prism_webservice(
+        uri = uris[[i]],
+        keepZip = keepZip,
+        returnName = TRUE,
+        normals = normals[[i]],
+        overwrite = overwrite
+      )
+
+      if (!is.null(tmp_pd)) {
+        pd[[i]] <- tmp_pd
+      }
+
+      utils::setTxtProgressBar(download_pb, i)
+    }
+  }
+
+  invisible(pd[nzchar(pd)])
+}
+
 check_status <- function(x, uri) {
   if (x$status_code == as.integer(200)) {
     # status 200 is request has succeeded

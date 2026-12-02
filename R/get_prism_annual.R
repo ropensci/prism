@@ -122,43 +122,11 @@ get_prism_annual <- function(type, years, keepZip = prism_get_keepZip(),
     stop("`overwrite` should be a single logical value.")
   }
   
-  uris <- vector()
-  
   uris <- gen_prism_url(years, type, resolution, service = service)
-
-  download_pb <- txtProgressBar(
-    min = 0,
-    max = length(uris),
-    style = 3
+  
+  prism_download_uris(
+    uris,
+    keepZip = keepZip,
+    overwrite = overwrite
   )
-  on.exit(close(download_pb), add = TRUE)
-  
-  counter <- 0
-  
-  ### Handle all years
-  pd <- character(length(uris))
-  
-  if (length(uris) > 0) {    
-    
-    for (i in seq_along(uris)) {
-      tmp_pd <- prism_webservice(
-        uris[i], 
-        keepZip = keepZip, 
-        returnName = TRUE,
-        overwrite = overwrite
-      )
-      
-      if (!is.null(tmp_pd)) {
-        pd[[i]] <- tmp_pd
-      }
-      
-      setTxtProgressBar(download_pb, i)
-    }
-  }
-  
-  counter <- length(uris) + 1
-  
-  pd <- pd[nzchar(pd)]
-  
-  invisible(pd)
 }
