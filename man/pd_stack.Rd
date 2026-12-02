@@ -11,7 +11,7 @@ pd_stack(pd)
 or \code{\link[=prism_archive_subset]{prism_archive_subset()}}.}
 }
 \value{
-A \code{RasterStack} object. Raster layers are stacked in the order they
+A \code{terra::SpatRaster} object. Raster layers are stacked in the order they
 are provided in \code{pd}.
 }
 \description{

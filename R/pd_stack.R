@@ -8,7 +8,7 @@
 #' @param pd A vector of prism data returned by [prism_archive_ls()] 
 #'   or [prism_archive_subset()].
 #'   
-#' @return A `RasterStack` object. Raster layers are stacked in the order they
+#' @return A `terra::SpatRaster` object. Raster layers are stacked in the order they
 #'   are provided in `pd`.
 #'   
 #' @examples \dontrun{
