@@ -125,7 +125,13 @@ get_prism_normals <- function(type, resolution, mon = NULL, annual = FALSE,
     uris,
     keepZip = keepZip,
     overwrite = overwrite,
-    normals = TRUE
+    normals = TRUE,
+    expected_pd = prism_expected_pd(
+      call_mon,
+      type,
+      resolution,
+      normals = TRUE
+    )
   )
 }
 

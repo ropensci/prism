@@ -57,7 +57,8 @@ get_prism_pd <- function(pd, keepZip = prism_get_keepZip(), service = NULL,
     uris,
     keepZip = keepZip,
     overwrite = overwrite,
-    normals = normals
+    normals = normals,
+    expected_pd = pd
   )
 }
 

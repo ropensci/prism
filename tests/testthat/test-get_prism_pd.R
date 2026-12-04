@@ -13,11 +13,16 @@ test_that("get_prism_pd() skips correctly", {
   result <- evaluate_promise(get_prism_pd(prism_archive_ls()))
   
   expect_equal(result$result, character(0))
-  expect_length(result$messages, length(prism_archive_ls()))
+  expect_length(result$messages, 1)
   expect_true(all(grepl(
     "already exists\\. Skipping downloading\\.", 
     result$messages)
   ))
+  expect_true(all(vapply(
+    prism_archive_ls(),
+    function(pd) grepl(pd, result$messages[[1]], fixed = TRUE),
+    logical(1)
+  )))
 })
 
 test_that("parse_pd_df_for_url() works", {

@@ -94,6 +94,7 @@ get_prism_monthlys <- function(type, years, mon = 1:12,
   prism_download_uris(
     uris,
     keepZip = keepZip,
-    overwrite = overwrite
+    overwrite = overwrite,
+    expected_pd = prism_expected_pd(uri_dates, type, resolution)
   )
 }

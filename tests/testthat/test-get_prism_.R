@@ -70,8 +70,13 @@ test_that("skips downloading data that's already been downloaded", {
   prism_set_dl_dir(tif_dl)
   
   res <- evaluate_promise(get_prism_annual("ppt", 2023:2025))
-  expect_length(res$messages, 3)
+  expect_length(res$messages, 1)
   expect_equal(res$result, character(0))
+  expect_true(all(vapply(
+    paste0("prism_ppt_us_25m_", 2023:2025),
+    function(pd) grepl(pd, res$messages[[1]], fixed = TRUE),
+    logical(1)
+  )))
   
   expect_message(get_prism_normals("ppt", "4km", annual = TRUE))
   

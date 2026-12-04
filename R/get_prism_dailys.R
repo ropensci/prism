@@ -124,7 +124,8 @@ get_prism_dailys <- function(type, minDate = NULL, maxDate =  NULL,
   prism_download_uris(
     uris,
     keepZip = keepZip,
-    overwrite = overwrite
+    overwrite = overwrite,
+    expected_pd = prism_expected_pd(uri_dates, type, resolution)
   )
 }
 

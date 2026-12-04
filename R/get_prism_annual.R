@@ -127,6 +127,7 @@ get_prism_annual <- function(type, years, keepZip = prism_get_keepZip(),
   prism_download_uris(
     uris,
     keepZip = keepZip,
-    overwrite = overwrite
+    overwrite = overwrite,
+    expected_pd = prism_expected_pd(years, type, resolution)
   )
 }

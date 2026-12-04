@@ -15,6 +15,7 @@ Authors@R: c(
     )
 License: MIT + file LICENSE
 Imports: 
+    curl,
     dplyr,
     ggplot2,
     httr,

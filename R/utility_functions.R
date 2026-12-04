@@ -24,18 +24,58 @@ mon_to_string <- function(month)
 
 prism_not_downloaded <- function(zipfiles, lgl = FALSE)
 {
-  file_bases <- stringr::str_remove(zipfiles, '.zip')
-  which_downloaded <- vapply(
-    file_bases, 
-    find_prism_file, 
-    FUN.VALUE = logical(1)
+  file_bases <- stringr::str_remove(zipfiles, "\\.zip$")
+  expected_ext <- ifelse(
+    grepl("_avg_30y$", file_bases),
+    ".tif",
+    prism_format_file_ext()
   )
+  existing_files <- list.files(
+    prism_get_dl_dir(),
+    pattern = "\\.(tif|bil|nc)$",
+    recursive = TRUE,
+    full.names = FALSE
+  )
+  existing_names <- basename(existing_files)
+  existing_ext <- paste0(".", tools::file_ext(existing_names))
+  existing_bases <- stringr::str_remove(existing_names, "\\.(tif|bil|nc)$")
+  which_downloaded <- vapply(seq_along(file_bases), function(i) {
+    any(
+      existing_bases == file_bases[[i]] &
+        existing_ext == expected_ext[[i]]
+    )
+  }, logical(1))
+  names(which_downloaded) <- if (is.null(names(file_bases))) {
+    file_bases
+  } else {
+    names(file_bases)
+  }
   
   if(lgl){
     return(!which_downloaded)
   } else {
     return(zipfiles[!which_downloaded])    
   }
+}
+
+prism_expected_pd <- function(dates, type, resolution, normals = FALSE) {
+  resolution_id <- c("4km" = "25m", "800m" = "30s")[[resolution]]
+  if (is.null(resolution_id)) {
+    stop("`resolution` must be '4km' or '800m'.", call. = FALSE)
+  }
+
+  dates <- as.character(dates)
+  if (normals) {
+    dates[dates == "14"] <- ""
+    dates <- paste0("2020", dates)
+  }
+
+  pd <- paste("prism", type, "us", resolution_id, dates, sep = "_")
+  if (normals) {
+    pd <- paste0(pd, "_avg_30y")
+  }
+
+  pd
 }
 
 #' Generate PRISM v2 Web Service URLs
@@ -196,20 +236,6 @@ gen_prism_normals_url <- function(dates, type, resolution = "4km", region = "us"
 
     paste(base_url, region, resolution, type, time_scale, filename, sep = "/")
   }, character(1), USE.NAMES = FALSE)
-}
-
-# return TRUE if all file(s) are found for the specified base_file
-find_prism_file <- function(base_file)
-{
-  # Look inside the folder for the selected output format.
-  # Won't be able to check for all other files. Unlikely to matter.
-  ext <- prism_format_file_ext()
-  pattern <- paste0("^", base_file, gsub("\\.", "\\\\.", ext), "$")
-  ls_folder <- list.files(
-    prism_get_dl_dir(), pattern = pattern, recursive = TRUE
-  )
-  
-  length(ls_folder) > 0
 }
 
 #' Checks to see if the dates (days) specified are within the available Prism 
