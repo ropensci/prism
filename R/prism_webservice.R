@@ -10,18 +10,13 @@
 #' @param returnName TRUE or FALSE, if TRUE the name of the file that was 
 #'   downloaded is returned
 #'   
-#' @param pre81_months Numeric vector of months that will be downloaded, if 
-#'   downloading data before 1981. This is so that the existence of the data can
-#'   be correctly checked, as the file includes all monthly data for a given 
-#'   year.
-#'   
 #' @param normals Logical; `TRUE` for 30-year normals downloads.
 #' 
 #' @examples 
 #' \dontrun{
 #' # Get the January 2001 mean temperature
 #' prism_webservice(
-#'   "http://services.nacse.org/prism/data/public/4km/tmean/200001", 
+#'   "https://services.nacse.org/prism/data/get/us/4km/tmean/200001",
 #'   keepZip = FALSE
 #' )
 #' }
@@ -49,59 +44,58 @@ prism_webservice <- function(uri, keepZip = FALSE, returnName = FALSE,
   if (file_exists && !overwrite) {
     message("\n", fn, " already exists. Skipping downloading.")
     return(NULL)
-  } else {
-  
-    outFile <- file.path(prism_get_dl_dir(), fn)
-    
-    tryNumber <- 1
-    downloaded <- FALSE
-    
-    while(tryNumber < 11 & !downloaded){
-      downloaded <- TRUE
-      tmp <- tryCatch(
-        utils::download.file(
-          url = uri, 
-          destfile = outFile, 
-          mode = "wb", 
-          quiet = TRUE
-        ), 
-        error = function(e) FALSE)
-      
-      if (isFALSE(tmp)) {
-        downloaded <- FALSE
-      }
-      
-      tryNumber <- tryNumber + 1
+  }
+
+  outFile <- file.path(prism_get_dl_dir(), fn)
+
+  tryNumber <- 1
+  downloaded <- FALSE
+
+  while(tryNumber < 11 & !downloaded){
+    downloaded <- TRUE
+    tmp <- tryCatch(
+      utils::download.file(
+        url = uri,
+        destfile = outFile,
+        mode = "wb",
+        quiet = TRUE
+      ),
+      error = function(e) FALSE)
+
+    if (isFALSE(tmp)) {
+      downloaded <- FALSE
     }
-  
-    if (!downloaded) {
-      warning(paste0("Downloading failed"))
-    } else {
-      
-      # check and make sure the download file is actually a zip file. If it 
-      # is not a zip file, then likely an error b/c of too many attempts to 
-      # download the same file
-      is_zip <- check_zip_file(outFile)
-      if (!is.logical(is_zip)) {
-        # is_zip is an error message
-        warning(is_zip)
-        # convert the file to .txt (store error message)
-        new_file <- stringr::str_replace(outFile, ".zip", ".txt")
-        file.rename(outFile, new_file)
-        return(NULL)
-      }
-      
-      ofolder <- strsplit(outFile, ".zip")[[1]]
-      suppressWarnings(
-        utils::unzip(outFile, exdir = ofolder)
-      )
-      
-      # make sure unzipped folder is not empty
-      check_unzipped_folder(ofolder, uri)
-      
-      if (!keepZip) {
-        file.remove(outFile)
-      }
+
+    tryNumber <- tryNumber + 1
+  }
+
+  if (!downloaded) {
+    warning(paste0("Downloading failed"))
+  } else {
+
+    # check and make sure the download file is actually a zip file. If it
+    # is not a zip file, then likely an error b/c of too many attempts to
+    # download the same file
+    is_zip <- check_zip_file(outFile)
+    if (!is.logical(is_zip)) {
+      # is_zip is an error message
+      warning(is_zip)
+      # convert the file to .txt (store error message)
+      new_file <- sub("\\.zip$", ".txt", outFile)
+      file.rename(outFile, new_file)
+      return(NULL)
+    }
+
+    ofolder <- sub("\\.zip$", "", outFile)
+    suppressWarnings(
+      utils::unzip(outFile, exdir = ofolder)
+    )
+
+    # make sure unzipped folder is not empty
+    check_unzipped_folder(ofolder, uri)
+
+    if (!keepZip) {
+      file.remove(outFile)
     }
   }
   
@@ -400,18 +394,15 @@ check_status <- function(x, uri) {
   }
 }
 
-# x is the file to check. 
-# returns TRUE if it is a zip file, and otherwiser returns text that was read
+# Returns TRUE for a ZIP archive or its contents when the file is not a ZIP.
 check_zip_file <- function(x) {
-  zfile <- readLines(x, warn = FALSE)
-  
-  # zip files have "PK\....." in their first line
-  is_zip <- grepl("^PK\003\004", zfile[1])
-  
-  if (is_zip) {
-    return(is_zip)
-  } else{
-    return(zfile)
+  zip_signature <- as.raw(c(0x50, 0x4b, 0x03, 0x04))
+  header <- readBin(x, what = "raw", n = length(zip_signature))
+
+  if (identical(header, zip_signature)) {
+    TRUE
+  } else {
+    readLines(x, warn = FALSE)
   }
 }
 
