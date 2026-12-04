@@ -60,7 +60,7 @@ This is a rather large update to bring the prism package up-to-date with the Ore
 - Reviewed & updated all tests for the different download formats (#152)
 - Fixed bug that resulted in data not being skipped if it already existed. 
 - New internal function: `prism_download_uris()` for code repeated in all the `get_prism_*()` functions. (#173)
-- `get_prism_*()` functions now check the local archive first, send concurrent HEAD requests only for missing files, and download those files sequentially. Skip notices are grouped after the progress bar completes. (#126, #173)
+- `get_prism_*()` functions now check the local archive first, send concurrent HEAD requests only for missing files, and download those files sequentially. Skip notices are grouped after the progress bar completes. (#126 thanks @Aariq, #173)
 
 # prism 0.3.0
 
