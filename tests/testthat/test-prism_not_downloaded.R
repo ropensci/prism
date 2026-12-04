@@ -40,7 +40,8 @@ test_that("prism_not_downloaded() works as accepted", {
     stringr::str_remove(c(not_dl, dl), ".zip")
   )
 
-  withr::local_options(prism.format = "bil")
+  old_options <- options(prism.format = "bil")
+  on.exit(options(old_options), add = TRUE)
   expect_equal(
     prism_not_downloaded("prism_ppt_us_25m_2020_avg_30y.zip"),
     character(0)
