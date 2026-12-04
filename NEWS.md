@@ -1,4 +1,6 @@
-# prism (development version)
+# prism (0.4.0 pre-release)
+
+Currently v0.3.0.9000 pre-release of v0.4.0.
 
 This is a rather large update to bring the prism package up-to-date with the Oregon State PRISM API changes over the last few years. The biggest changes, that are expanded on more below are: 
 
