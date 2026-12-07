@@ -6,7 +6,7 @@ Description: Allows users to access the Oregon State Prism climate data
     Some user friendly visualizations are also provided.
 URL: https://docs.ropensci.org/prism/, https://github.com/ropensci/prism
 BugReports: https://github.com/ropensci/prism/issues
-Version: 0.3.0.9000
+Version: 0.3.0.9999
 Authors@R: c(
     person("Hart", "Edmund", email ="Edmund.m.hart@gmail.com",role = c("aut", "ccp")),
     person("Kendon", "Bell", email = "kmb56@berkeley.edu", role = c("aut")),
@@ -14,22 +14,23 @@ Authors@R: c(
     role = c("ctb","cre"),comment = c(ORCID = "0000-0002-8625-6386"))
     )
 License: MIT + file LICENSE
-Imports:
+Imports: 
+    curl,
     dplyr,
     ggplot2,
     httr,
-    magrittr,
-    raster,
     readr,
     stringr,
     terra,
     utils
 VignetteBuilder: knitr
-Suggests:
+Suggests: 
     covr,
+    httptest,
     knitr,
     rmarkdown,
     testthat (>= 2.1.0)
+Depends: R (>= 4.1.0)
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Encoding: UTF-8
+Config/roxygen2/version: 8.0.0

@@ -10,7 +10,7 @@
 #' 
 #' @param location a vector of a single location in the form of long,lat
 #' 
-#' @param pd,prismfile a vector of output from [prism_archive_ls()] or 
+#' @param pd a vector of output from [prism_archive_ls()] or 
 #'   [prism_archive_subset()] giving a list of prism files to extract data from 
 #'   and plot. The latter is preferred as it will help ensure the prism data 
 #'   are from the same variable and temporal period.
@@ -52,43 +52,91 @@ pd_plot_slice <- function(pd, location) {
     )
   }
   
-  meta_d <- pd_get_date(pd)
+  time_step <- unique(pd_get_time_step(pd))
+  
+  if (length(time_step) != 1L) {
+    stop(
+      "`pd` must contain a single time step for plotting.",
+      call. = FALSE
+    )
+  }
+  
+  meta_d <- pd_get_date(pd, complete = FALSE)
   meta_names <- pd_get_name(pd)[1]
   param_name <- strsplit(meta_names,"-")[[1]][3]
 
   pstack <- pd_stack(pd)
-  data <- unlist(
-    raster::extract(pstack, matrix(location, nrow = 1), buffer = 10)
-  )
-  data <- as.data.frame(data)
-  data$date <- as.Date(meta_d)
+  pt <- terra::vect(matrix(location, nrow = 1), crs = terra::crs(pstack[[1]]))
+  pt_buf <- terra::buffer(pt, width = 10)
+  
+  data <- terra::extract(pstack, pt_buf, fun = mean)
+  
+  data <- as.data.frame(t(unlist(data)))
+  data <- data[, -1, drop = FALSE]
+  data <- utils::stack(data)
+  colnames(data) <- c("data", "layer")
+  data$date <- fully_specifiy_dates(meta_d)
   
   ## Re order
   data <- data[order(data$date),]
   
   # units
   u <- get_units(ptype, param_name)
+  
+  date_scale <- switch(
+    time_step,
+    
+    daily = ggplot2::scale_x_date(
+      date_breaks = "1 month",
+      date_labels = "%b %d\n%Y"
+    ),
+    
+    monthly = ggplot2::scale_x_date(
+      date_breaks = "3 months",
+      date_labels = "%b\n%Y"
+    ),
+    
+    annual = ggplot2::scale_x_date(
+      date_breaks = "1 year",
+      date_labels = "%Y"
+    ),
+    
+    stop(
+      "Unsupported PRISM time step for plotting: `",
+      time_step,
+      "`.",
+      call. = FALSE
+    )
+  )
     
   out <- ggplot(data,aes(x=date,y=data)) +
     geom_path() +
     geom_point() +
     xlab("Date") + 
-    ylab(u)
+    ylab(u) +
+    date_scale
   
   return(out)
 }
 
-#' @description `prism_slice()` is the deprecated version of `pd_plot_slice()`.
-#' @export
-#' @rdname pd_plot_slice
-prism_slice <- function(location, prismfile) {
-  .Deprecated(msg = paste0(
-    "prism_slice() is deprecated.\n",
-    "Use `pd_plot_slice()` instead.\n",
-    "Note the order of paramters changed."
-  ))
+fully_specifiy_dates <- function(x) {
+  n <- nchar(x)
   
-  pd_plot_slice(prismfile, location)
+  if (any(!n %in% c(4L, 7L, 10L))) {
+    bad <- unique(x[!n %in% c(4L, 7L, 10L)])
+    
+    stop(
+      "`x` must contain YYYY, YYYY-MM, or YYYY-MM-DD values. ",
+      "Invalid value(s): ",
+      paste(bad, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  
+  x[n == 4L] <- paste0(x[n == 4L], "-01-01")
+  x[n == 7L] <- paste0(x[n == 7L], "-01")
+  
+  as.Date(x)
 }
 
 get_units <- function(type, pre_txt = NULL) {

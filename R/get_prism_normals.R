@@ -51,7 +51,8 @@
 #' 
 #' @export
 get_prism_normals <- function(type, resolution, mon = NULL, annual = FALSE,  
-                              keepZip = TRUE, day = NULL)
+                              keepZip = prism_get_keepZip(), day = NULL,
+                              overwrite = FALSE)
 {
   ### parameter and error handling
   prism_check_dl_dir()
@@ -75,6 +76,17 @@ get_prism_normals <- function(type, resolution, mon = NULL, annual = FALSE,
   if (type %in% c( "solclear", "solslope", "soltotal","soltrans") & resolution == '4km') {
     stop(
       "Clear sky, sloped, and total solar radiation are only available in 800m."
+    )
+  }
+  
+  if (!is.logical(overwrite) | length(overwrite) != 1) {
+    stop("`overwrite` should be a single logical value.")
+  }
+  
+  if (prism_get_format() != "geotiff") {
+    message(
+      "PRISM 30-year normals are available only in GeoTIFF format. ",
+      "Downloading GeoTIFF files."
     )
   }
   
@@ -107,18 +119,20 @@ get_prism_normals <- function(type, resolution, mon = NULL, annual = FALSE,
     }
   }
  
-  uris <- gen_prism_url(call_mon, type, resolution,
-                           ts_service = 'ftp_v2_normals_bil') 
-  
-  mpb <- txtProgressBar(min = 0, max =length(uris), style = 3)
- 
-  for(i in seq_along(uris)){
-    prism_webservice(uris[i],keepZip, service = 'ftp_v2_normals_bil' )
-    setTxtProgressBar(mpb, i)
-    
-  }
-  
-  close(mpb)
+  uris <- gen_prism_normals_url(call_mon, type, resolution)
+
+  prism_download_uris(
+    uris,
+    keepZip = keepZip,
+    overwrite = overwrite,
+    normals = TRUE,
+    expected_pd = prism_expected_pd(
+      call_mon,
+      type,
+      resolution,
+      normals = TRUE
+    )
+  )
 }
 
 get_days_from_mon_ann <- function(mon, annual) 

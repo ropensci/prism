@@ -2,8 +2,11 @@
 #' 
 #' `prism_set_dl_dir()` sets the directory that downloaded prism data will be 
 #' saved to. The prism download directory is saved in the "prism.path" option.
+#' If the directory contains a `prism_archive.config` file created by
+#' [prism_archive_save_config()], its saved format and `keepZip` settings are
+#' loaded. If no config file exists, the current settings are unchanged.
 #' 
-#' @param path The path that prism data will be unzipped into.
+#' @param path The path that prism data will be saved into.
 #' 
 #' @param create Boolean that determines if the `path` will be created if it 
 #'   does not already exist.
@@ -30,9 +33,24 @@ prism_set_dl_dir <- function(path, create = TRUE)
     }
   }
   
+  archive_config <- prism_archive_read_config(path)
   prism_dl_dir_check_for_v1(path)
   
-  options(prism.path = path)
+  if (is.null(archive_config)) {
+    options(prism.path = path)
+  } else {
+    options(
+      prism.path = path,
+      prism.format = archive_config$format,
+      prism.keepZip = archive_config$keepZip
+    )
+    message(
+      "Loaded PRISM archive configuration from ",
+      file.path(path, "prism_archive.config"),
+      " (format = '", archive_config$format,
+      "', keepZip = ", archive_config$keepZip, ")"
+    )
+  }
   invisible(path)
 }
 
@@ -124,31 +142,13 @@ prism_check_dl_dir <- function()
 }
 
 prism_dl_dir_check_for_v1 <- function(user_path) {
-  ff <- list.dirs(user_path)
-  
-  if(any(c(
-    grepl('PRISM', ff),
-    grepl('stable', ff),
-    grepl('4kmD2', ff),
-    grepl('4kmM3', ff)
-  ))) {
+  legacy <- prism_find_v1_folders(user_path)
+
+  if (length(legacy) > 0) {
     warning(paste(
-      "The specified PRISM download directory appears to have data from the pre September 2025 API.",
-      "We recommend either starting a new download directory for the new API and/or",
-      "deleting and redownloading all data from the new API.",
+      "The specified PRISM download directory contains data from the pre September 2025 API.",
+      "Call prism_archive_migrate_v1() to review and migrate it to the current API.",
       sep = '\n'
-    ))
+    ), call. = FALSE)
   }
-}
-
-
-#' @description 
-#' `path_check()` is a deprecated version of `prism_check_dl_dir()`.
-#' 
-#' @export
-#' @rdname prism_set_dl_dir
-path_check <- function()
-{
-  .Deprecated("`prism_check_dl_dir()`")
-  prism_check_dl_dir()
 }

@@ -11,7 +11,7 @@ status](https://github.com/ropensci/prism/workflows/R-CMD-check/badge.svg)](http
 This package allows users to access and visualize data from the [Oregon
 State PRISM project](https://prism.nacse.org). Data are all in the form
 of gridded rasters for the continental US at 4 different temporal
-scales: daily, monthly, annual, and 30 year normals. Please see their
+scales: daily, monthly, annual, and 30-year normals. Please see their
 webpage for a full description of the data products, or [see their
 overview](https://www.prism.oregonstate.edu/documents/PRISM_datasets.pdf).
 
@@ -36,10 +36,12 @@ install_github("ropensci/prism")
 The overall work flow in the prism package is (links go to details on
 this page):
 
-1.  [Set the download directory](#downloading-data), i.e., the folder on
-    your computer that prism data will be saved to:
-    `prism_set_dl_dir()`. This is now referred to as the “prism
-    archive”.
+1.  [Set the PRISM data download directory](#downloading-data), i.e.,
+    the folder on your computer that prism data will be saved to, the
+    format you want to save the data in, and the default treatment of
+    the download zip files. This is now referred to as the “prism
+    archive”. `prism_acrhive_setup()` guides through setting all 3
+    parameters.
 2.  [Download prism data to the archive:](#download-30-year-normal-data)
     `get_prism_*()`. Each folder, or variable, timestep, day/month/year
     is stored in a single folder in the archive and referred to as prism
@@ -47,13 +49,15 @@ this page):
 3.  [Interact with the prism
     archive:](#interact-with-the-archive-and-prism-data)
     `prism_archive_*()`. Or interact with the prism data: `pd_*()`.
+4.  [Update/maintain the prism archive:](#maintain-the-archive)
+    `pd_check_versions()`, `prism_archive_update()`.
 
 The remainder of this README provides examples following this work flow.
 
 ## prism data and parameters
 
 Data are available in 4 different temporal scales as mentioned above. At
-each temporal scale, there are 11 different parameters/variables
+each temporal scale, there are up to 11 different parameters/variables
 available. Keep in mind these are modeled parameters, not measured.
 Please see the [full
 description](https://www.prism.oregonstate.edu/documents/PRISM_datasets.pdf)
@@ -77,14 +81,11 @@ for how they are calculated.
 
 **Normals (4km or 800m resolution) based on 1991-2020 average:**
 
-<span style="color:red; font-weight:bold;">Important</span> .bil files
-are no longer available in .bil format. The `get_prism_normals()`
-functions still work and will download the data in GeoTiff format.
-**But** - the rest of the prism R package has not been updated to work
-with GeoTiff, so none of the other functions will work with the 30-year
-normal data, e.g.,
-`prism_archive_subset(temp_period = "monthly normals")` will return
-`character(0)` and plotting functions will not work.
+<span style="color:red; font-weight:bold;">Important:</span>. Normals
+are only available in GeoTiff format, while all other data are available
+in GeoTiff, NetCDF, or bil format. `get_prism_normals()` functions only
+download the data in GeoTiff format. All other functions *should* work
+with all formats.
 
 | Variable   | Annual | Monthly | Daily |
 |:-----------|:-------|:--------|:------|
@@ -102,19 +103,19 @@ normal data, e.g.,
 
 **Daily, monthly, and annual data:**
 
-| Variable   | Annual (1895-present) | Monthly (1895-present) | Daily (1981-present) |
-|:-----------|:----------------------|:-----------------------|:---------------------|
-| *tmean*    | X                     | X                      | X                    |
-| *tmax*     | X                     | X                      | X                    |
-| *tmin*     | X                     | X                      | X                    |
-| *tdmean*   | X                     | X                      | X                    |
-| *ppt*      | X                     | X                      | X                    |
-| *vpdmin*   | X                     | X                      | X                    |
-| *vpdmax*   | X                     | X                      | X                    |
-| *solclear* |                       |                        |                      |
-| *solslope* |                       |                        |                      |
-| *soltotal* |                       |                        |                      |
-| *soltrans* |                       |                        |                      |
+| Variable | Annual (1895-present) | Monthly (1895-present) | Daily (1981-present) |
+|:---|:---|:---|:---|
+| *tmean* | X | X | X |
+| *tmax* | X | X | X |
+| *tmin* | X | X | X |
+| *tdmean* | X | X | X |
+| *ppt* | X | X | X |
+| *vpdmin* | X | X | X |
+| *vpdmax* | X | X | X |
+| *solclear* |  |  |  |
+| *solslope* | X | X | X |
+| *soltotal* | X | X | X |
+| *soltrans* |  |  |  |
 
 ## Downloading data
 
@@ -123,9 +124,26 @@ be saved to:
 
 ``` r
 library(prism)
-#> Be sure to set the download folder using `prism_set_dl_dir()`.
+prism_archive_setup(path = "~/prismtmp", format = "geotiff", keepZip = FALSE)
+
+# or you can set each in seperate commands
 prism_set_dl_dir("~/prismtmp")
+prism_set_format("geotiff")
+prism_set_keepZip(FALSE)
 ```
+
+Then next time you work with the archive, set the download directory,
+and the other parameters will be loaded from the configuration file.
+
+``` r
+library(prism)
+prism_set_dl_dir("~/prismtmp")
+#> Loaded PRISM archive configuration from ~/prismtmp/prism_archive.config (format = 'geotiff', keepZip = FALSE)
+```
+
+`prism_archive_setup()` can be called with no arguments, and the user
+will be prompted to interactively set the download directory, format,
+and keepZip.
 
 This is now referred to as the “prism archive”. The `prism_archive_*()`
 functions allow the user to search through the archive. The prism
@@ -157,7 +175,9 @@ If the archive has not already been set, calling any of the
 `get_prism_*()` functions will prompt the user to specify the directory.
 prism data are downloaded as zip files and then unzipped. If the
 `keepZip` argument is `TRUE` the zip file will remain on your machine,
-otherwise it will be automatically deleted.
+otherwise it will be automatically deleted. If `prism_set_keepZip()` has
+been called, the `keepZip` argument use that value unless provided by
+the function call.
 
 ### Download daily, monthly, and annual data
 
@@ -171,21 +191,18 @@ get_prism_dailys(
   type = "tmean", 
   minDate = "2013-06-01", 
   maxDate = "2013-06-14", 
-  resolution = "4km",
-  keepZip = FALSE
+  resolution = "4km"
 )
 get_prism_monthlys(
   type = "tmean", 
   years = 1982:2014, 
   mon = 1, 
-  resolution = "4km", 
-  keepZip = FALSE
+  resolution = "4km"
 )
 get_prism_annual(
   type = "ppt", 
   years = 2000:2015, 
-  resolution = "4km", 
-  keepZip = FALSE
+  resolution = "4km"
 )
 ```
 
@@ -202,43 +219,46 @@ work off of one or more of these folder names (`pd`).
 ``` r
 ## Truncated to keep file list short
 prism_archive_ls()
-#>  [1] "prism_ppt_us_25m_191004"             
-#>  [2] "prism_ppt_us_25m_191401"             
-#>  [3] "prism_ppt_us_25m_191402"             
-#>  [4] "prism_ppt_us_25m_191403"             
-#>  [5] "prism_ppt_us_25m_191404"             
-#>  [6] "prism_ppt_us_25m_191405"             
-#>  [7] "prism_ppt_us_25m_191406"             
-#>  [8] "prism_ppt_us_25m_191407"             
-#>  [9] "prism_ppt_us_25m_191408"             
-#> [10] "prism_ppt_us_25m_191409"             
+#>  [1] "prism_ppt_us_25m_2000"             "prism_ppt_us_25m_2001"            
+#>  [3] "prism_ppt_us_25m_2002"             "prism_ppt_us_25m_2003"            
+#>  [5] "prism_ppt_us_25m_2004"             "prism_ppt_us_25m_2005"            
+#>  [7] "prism_ppt_us_25m_2006"             "prism_ppt_us_25m_2007"            
+#>  [9] "prism_ppt_us_25m_2008"             "prism_ppt_us_25m_2009"            
+#> [11] "prism_ppt_us_25m_2010"             "prism_ppt_us_25m_2011"            
+#> [13] "prism_ppt_us_25m_2012"             "prism_ppt_us_25m_2013"            
+#> [15] "prism_ppt_us_25m_2014"             "prism_ppt_us_25m_2015"            
+#> [17] "prism_ppt_us_25m_2020_avg_30y"     "prism_ppt_us_25m_20200314_avg_30y"
+#> [19] "prism_tmean_us_25m_198201"         "prism_tmean_us_25m_198301"        
 ....
 ```
 
 While prism functions use this folder format, other files may need an
-absolute path (e.g. the `raster` package). The `pd_to_file()` function
-conveniently returns the absolute path. Alternatively, you may want to
-see what the normal name for the product is (not the file name), and we
-can get that with the `pd_get_name()` function.
+absolute path. The `pd_to_file()` function conveniently returns the
+absolute path. Alternatively, you may want to see what the normal name
+for the product is (not the file name), and we can get that with the
+`pd_get_name()` function.
 
 ``` r
 ## Truncated to keep file list short
 pd_to_file(prism_archive_ls()[1:10])
-#>  [1] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_191004\\prism_ppt_us_25m_191004.bil"
-#>  [2] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_191401\\prism_ppt_us_25m_191401.bil"
-#>  [3] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_191402\\prism_ppt_us_25m_191402.bil"
-#>  [4] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_191403\\prism_ppt_us_25m_191403.bil"
-#>  [5] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_191404\\prism_ppt_us_25m_191404.bil"
+#>  [1] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_2000\\prism_ppt_us_25m_2000.tif"
+#>  [2] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_2001\\prism_ppt_us_25m_2001.tif"
+#>  [3] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_2002\\prism_ppt_us_25m_2002.tif"
+#>  [4] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_2003\\prism_ppt_us_25m_2003.tif"
+#>  [5] "C:\\Users\\RAButler\\Documents\\prismtmp\\prism_ppt_us_25m_2004\\prism_ppt_us_25m_2004.tif"
 ....
 
 pd_get_name(prism_archive_ls()[1:10])
-#>  [1] "Apr  1910 - 4km resolution - Precipitation"
-#>  [2] "Jan  1914 - 4km resolution - Precipitation"
-#>  [3] "Feb  1914 - 4km resolution - Precipitation"
-#>  [4] "Mar  1914 - 4km resolution - Precipitation"
-#>  [5] "Apr  1914 - 4km resolution - Precipitation"
+#>  [1] "2000 - 4km resolution - Precipitation"
+#>  [2] "2001 - 4km resolution - Precipitation"
+#>  [3] "2002 - 4km resolution - Precipitation"
+#>  [4] "2003 - 4km resolution - Precipitation"
+#>  [5] "2004 - 4km resolution - Precipitation"
 ....
 ```
+
+See `?pd_get` for getting other information from the `pd`, like date,
+time step, resolution, and variable.
 
 Finally, `prism_archive_subset()` is a convenient way to search for
 specific parameters, time steps, days, months, years, or ranges of days,
@@ -246,22 +266,19 @@ months, years. **Note that resolution must be specified for all archive
 subset operations.**
 
 ``` r
-# we know we have downloaded June 2013 daily data, so lets search for those 
-prism_archive_subset("tmean", "daily", mon = 6, resolution = "4km")
-#>  [1] "prism_tmean_us_25m_20130601" "prism_tmean_us_25m_20130602"
-#>  [3] "prism_tmean_us_25m_20130603" "prism_tmean_us_25m_20130604"
-#>  [5] "prism_tmean_us_25m_20130605" "prism_tmean_us_25m_20130606"
-#>  [7] "prism_tmean_us_25m_20130607" "prism_tmean_us_25m_20130608"
-#>  [9] "prism_tmean_us_25m_20130609" "prism_tmean_us_25m_20130610"
-#> [11] "prism_tmean_us_25m_20130611" "prism_tmean_us_25m_20130612"
-#> [13] "prism_tmean_us_25m_20130613" "prism_tmean_us_25m_20130614"
+# See what monthly 30-year normal mean temperature data are available 
+prism_archive_subset("tmean", "monthly", resolution = "4km", data_class = "normals")
+#> [1] "prism_tmean_us_25m_202001_avg_30y" "prism_tmean_us_25m_202002_avg_30y"
+#> [3] "prism_tmean_us_25m_202003_avg_30y" "prism_tmean_us_25m_202004_avg_30y"
+#> [5] "prism_tmean_us_25m_202005_avg_30y" "prism_tmean_us_25m_202006_avg_30y"
 
 # or we can look for days between June 7 and June 10
 prism_archive_subset(
   "tmean", "daily", 
   minDate = "2013-06-07", 
   maxDate = "2013-06-10",
-  resolution = "4km"
+  resolution = "4km", 
+  data_class = "time series"
 )
 #> [1] "prism_tmean_us_25m_20130607" "prism_tmean_us_25m_20130608"
 #> [3] "prism_tmean_us_25m_20130609" "prism_tmean_us_25m_20130610"
@@ -282,16 +299,13 @@ pd_image(ppt2002)
 
 ![](man/figures/README-quick_plot-1.png)<!-- -->
 
-It is easy to load the prism data with the raster package. This time we
+It is easy to load the prism data with the terra package. This time we
 will look at the difference in precipitation between 2011 and 2002.
 Conveniently, we already downloaded these data. We just need to grab
 them out of our archive.
 
 ``` r
-library(raster)
-#> Warning: package 'raster' was built under R version 4.5.1
-#> Loading required package: sp
-#> Warning: package 'sp' was built under R version 4.5.1
+library(terra)
 # knowing the name of the files you are after allows you to find them in the 
 # list of all files that exist
 # ppt2002 <- "prism_ppt_us_25m_2002"
@@ -310,16 +324,13 @@ ppt2002 <- pd_to_file(ppt2002_name)
 ppt2011 <- pd_to_file(ppt2011_name)
 
 ## Now we'll load the rasters.
-ppt2002_rast <- raster(ppt2002)
-ppt2011_rast <- raster(ppt2011)
+ppt2002_rast <- terra::rast(ppt2002)
+ppt2011_rast <- terra::rast(ppt2011)
 
 # Now we can do simple subtraction to get the anomaly by subtracting 2014 
 # from the 30 year normal map
-diff_calc <- function(x, y) {
-  return(x - y)
-}
 
-anom_rast <- raster::overlay(ppt2002_rast, ppt2011_rast, fun = diff_calc)
+anom_rast <- ppt2011_rast - ppt2002_rast
 
 plot(anom_rast)
 ```
@@ -327,41 +338,51 @@ plot(anom_rast)
 ![](man/figures/README-raster_math-1.png)<!-- -->
 
 The plot shows which regions were wetter in 2011 than 2002 (and the
-reverse). It also shows how easy it is to use the raster library to work
-with prism data. The package provides a simple framework to work with a
-large number of rasters that you can easily download and visualize or
-use with other data sets.
+reverse). It also shows how easy it is to use the terra library to work
+with prism data. The prism package provides a simple framework to work
+with a large number of rasters that you can easily download and
+visualize or use with other data sets.
 
 ### Single grid cell plot
 
 You can also visualize a single point across multiple prism data files
 (slice) using `pd_plot_slice()`. This procedure will take a set of
-rasters, create a “`raster::stack`”, extract data at a point, and then
-create a ggplot2 object.
+rasters, create a “stack” or multiple layers of rasters, extract data at
+a point, and then create a ggplot2 object.
 
 Let’s now make a plot of January temperatures in Boulder between 1982
 and 2014. First we’ll grab all the data from the US (downloaded in the
 previous step), and then give our function a point to get data from. The
-point must be a vector in the form of longitude, latitude. Because
+point must be a vector in the form of `c(longitude, latitude)`. Because
 `pd_plot_slice()` returns a gg object, it can be combined with other
 ggplot functions.
 
 ``` r
 library(ggplot2)
-#> Warning: package 'ggplot2' was built under R version 4.5.1
 # data already exist in the prism dl dir
 boulder <- c(-105.2797, 40.0176)
 
 # prism_archive_subset() will return prism data that matches the specified 
 # variable, time step, years, months, days, etc.
-to_slice <- prism_archive_subset("tmean", "monthly", mon = 1, resolution = "4km")
+to_slice <- prism_archive_subset(
+  "tmean", 
+  "monthly", 
+  mon = 1, 
+  resolution = "4km", 
+  data_class = "time series"
+)
 p <- pd_plot_slice(to_slice, boulder)
 
 # add a linear average and title
 p + 
   stat_smooth(method="lm", se = FALSE) + 
   theme_bw() + 
-  ggtitle("Average January temperature in Boulder, CO 1982-2014")
+  ggtitle("Average January temperature in Boulder, CO 1982-2014") +
+  # pd_plot_slice() tries to guess a good x-axis scale, but you will probably 
+  # need to adjust it to make the plot look good.
+  scale_x_date(date_labels = "%Y", date_breaks = "5 years")
+#> Scale for x is already present.
+#> Adding another scale for x, which will replace the existing scale.
 #> `geom_smooth()` using formula = 'y ~ x'
 ```
 
@@ -382,28 +403,71 @@ shown here.
 
 ``` r
 library(leaflet)
-library(raster)
+library(terra)
 library(prism)
 
 # January 2002 average temperature has already been downloaded
 norm <- prism_archive_subset(
   "tmean", "monthly", mon = 1, year = 2002, resolution = "4km"
 )
-rast <- raster(pd_to_file(norm))
+rast <- terra::rast(pd_to_file(norm))
 
 # Create color palette and plot
 pal <- colorNumeric(
   c("#0000FF", "#FFFF00", "#FF0000"), 
-  values(rast),
+  domain = terra::values(rast, mat = FALSE),
   na.color = "transparent"
 )
 
-leaflet() %>% 
+leaflet() |> 
   addTiles(
     urlTemplate = 'http://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-  ) %>% 
-  addRasterImage(rast, colors = pal, opacity=.65) %>% 
+  ) |> 
+  addRasterImage(rast, colors = pal, opacity=.65) |> 
   addLegend(pal = pal, values = values(rast), title = "Deg C")
 ```
 
 \[![leaflet example figure](vignettes/leaflet_example.png)
+
+## Maintain the Archive
+
+PRISM data are updated up to eight times after they are first reported
+and available. Therefore, when downloading recent data, it is necessary
+to update those data in the future as they become final.
+
+The `get_prism_dailys()` and `get_prism_monthlys()` functions will
+download the most recent version of the data, but if you have already
+downloaded a previous version, you will need to update your archive. The
+`pd_check_versions()` function will check for updates to your prism data
+and return a list of prism data that have updates available. The
+`prism_archive_update()` functions will message the user if the
+requested data are within 6 months of today:
+
+``` r
+get_prism_dailys(type = 'tmax', dates = format(Sys.Date() - 3, "%Y-%m-%d"))
+#> You're downloading data that is within 7 months of today; you may need to update these data in the future as PRISM grids are finalized. See `?prism_archive_update()`
+#>   |                                                                              |                                                                      |   0%  |                                                                              |======================================================================| 100%
+```
+
+`pd_check_versions()` will return a list of prism data that have updates
+available and report if the available data matches the downloaded data.
+
+``` r
+prism_archive_subset("tmax", "daily", resolution = "4km") |>
+  pd_check_versions()
+#> Checked 1 file(s) against the PRISM release-date service; 0 flagged as update_available. 0 annual/normals file(s) skipped (not supported by the service).
+#>                           pd type resolution  data_class time_step       date
+#> 1 prism_tmax_us_25m_20261128 tmax        4km time series     daily 2026-11-28
+#>   year month date_start release_number  status
+#> 1 2026    11 2026-11-28              1 current
+```
+
+`prism_archive_update()` will download the most recent version of the
+data and overwrite the previous version.
+
+Finally, if you still have any PRISM data from the pre-September 2025
+API, you can use `prism_archive_clean()` to remove those data from your
+archive. This function is now defunct because PRISM no longer provides
+early, provisional, and stable dataset names. Use `pd_check_versions()`
+to identify available updates and `prism_archive_migrate_v1()` to
+download the data in the new format.

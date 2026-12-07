@@ -43,29 +43,29 @@
 #' @rdname get_prism_data
 #' 
 #' @export
-get_prism_monthlys <- function(type, years, mon = 1:12, keepZip = TRUE,
-                               keep_pre81_months = NULL, service = NULL, 
-                               resolution = "4km")
+get_prism_monthlys <- function(type, years, mon = 1:12, 
+                               keepZip = prism_get_keepZip(), service = NULL, 
+                               resolution = "4km", overwrite = FALSE)
 {
   ### parameter and error handling
   prism_check_dl_dir()
   type <- match.arg(type, prism_vars())
  
   ### Check mon
-  if(!is.numeric(mon)) {
+  if (!is.numeric(mon) || length(mon) == 0) {
     stop("You must enter a numeric month between 1 and 12")
   }
   
-  if(any(mon < 1 | mon > 12)) {
+  if (any(mon < 1 | mon > 12)) {
     stop("You must enter a month between 1 and 12")
   }
   
   ### Check year
-  if(!is.numeric(years)){
+  if (!is.numeric(years) || length(years) == 0) {
     stop("You must enter a numeric year from 1895 onwards.")
   }
   
-  if(any(years < 1895)){
+  if (any(years < 1895)) {
     stop("You must enter a year from 1895 onwards.")
   }
   
@@ -77,36 +77,24 @@ get_prism_monthlys <- function(type, years, mon = 1:12, keepZip = TRUE,
     stop("'resolution' must be '4km' or '800m'. See ?get_prism_monthlys for details.")
   }
   
-  if (!is.null(keep_pre81_months)) {
-    warning('`keep_pre81_months` is deprecated and no longer has any effect. It will be removed in a future release.')
+  if (!is.logical(overwrite) | length(overwrite) != 1) {
+    stop("`overwrite` should be a single logical value.")
   }
   
-  uris <- vector()
-
-  if (length(years)) {
-    uri_dates <- apply(
-      expand.grid(years, mon_to_string(mon)),
-      1,
-      function(x) {paste(x[1], x[2], sep="")}
-    )
-
-    # uris_post81 <- gen_prism_url(uri_dates_post81, type, service)
-    uris <- gen_prism_url(uri_dates, type, resolution, service = service)
-  }
-    
-  download_pb <- txtProgressBar(
-    min = 0,
-    max = length(uris),
-    style = 3
+  uri_dates <- apply(
+    expand.grid(years, mon_to_string(mon)),
+    1,
+    function(x) {paste(x[1], x[2], sep="")}
   )
+  
+  warn_recent_dates(uri_dates)
+  
+  uris <- gen_prism_url(uri_dates, type, resolution, service = service)
 
-  ### Handle all data
-  if(length(uris) > 0){    
-      for(i in seq_along(uris)){
-        prism_webservice(uris[i],keepZip)
-        setTxtProgressBar(download_pb, i)
-    }
-  }
- 
-  close(download_pb)
+  prism_download_uris(
+    uris,
+    keepZip = keepZip,
+    overwrite = overwrite,
+    expected_pd = prism_expected_pd(uri_dates, type, resolution)
+  )
 }

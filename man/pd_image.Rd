@@ -2,19 +2,19 @@
 % Please edit documentation in R/pd_image.R
 \name{pd_image}
 \alias{pd_image}
-\alias{prism_image}
 \title{Quick spatial image of prism data}
 \usage{
-pd_image(pd, col = "heat")
-
-prism_image(prismfile, col = "heat")
+pd_image(pd, col = "heat", draw = TRUE)
 }
 \arguments{
-\item{pd, prismfile}{the name of a single file to be plotted, this is most
+\item{pd}{the name of a single file to be plotted, this is most
 easily found through \code{\link[=prism_archive_ls]{prism_archive_ls()}} or \code{\link[=prism_archive_subset]{prism_archive_subset()}}.}
 
 \item{col}{the color pattern to use.  The default is heat, the other valid
 option is "redblue".}
+
+\item{draw}{Logical. Should the plot be drawn to the active graphics
+device? Defaults to \code{TRUE}.}
 }
 \value{
 Invisibly returns \code{gg} object of the image.
@@ -23,8 +23,6 @@ Invisibly returns \code{gg} object of the image.
 \code{pd_image()} makes a spatial image plot of the specified prism
 data (single variable and time step.). It is meant for rapid visualization,
 but more detailed plots will require other methods.
-
-\code{prism_image()} is the deprecated version of \code{pd_image()}.
 }
 \examples{
 \dontrun{
@@ -40,10 +38,13 @@ pd <- prism_archive_subset("tmean", "daily", dates = "2013-06-05")
 
 # and plot it
 pd_image(pd)
+
+# or don't draw to active graphics device
+p <- pd_image(pd, draw = FALSE)
 }
 
 }
 \seealso{
 \code{\link[=prism_archive_ls]{prism_archive_ls()}}, \code{\link[=prism_archive_subset]{prism_archive_subset()}},
-\code{\link[ggplot2:geom_tile]{ggplot2::geom_raster()}}
+\code{\link[ggplot2:geom_raster]{ggplot2::geom_raster()}}
 }

@@ -2,7 +2,6 @@
 % Please edit documentation in R/prism_archive_verify.R
 \name{prism_archive_verify}
 \alias{prism_archive_verify}
-\alias{check_corrupt}
 \title{Check the integrity of downloaded PRISM data}
 \usage{
 prism_archive_verify(
@@ -17,35 +16,35 @@ prism_archive_verify(
   download_corrupt = TRUE,
   keepZip = TRUE
 )
-
-check_corrupt(type, minDate = NULL, maxDate = NULL, dates = NULL)
 }
 \arguments{
 \item{type}{The type of data you want to subset. Must be "ppt", "tmean",
 "tmin", "tmax", "tdmean", "vpdmin", "vpdmax", "solclear", "solslope",
-"soltotal", or "soltrans".}
+"soltotal", or "soltrans". If \code{NULL}, all temporal periods are included.}
 
-\item{temp_period}{The temporal period to subset. Must be "annual",
-"monthly", "daily", "monthly normals", or "annual normals".}
+\item{temp_period}{Deprecated. Use \code{time_step} instead.}
 
-\item{years}{Valid numeric year, or vector of years.}
+\item{years}{Valid numeric year, or vector of years. If \code{NULL}, all years are
+included.}
 
-\item{mon}{Valid numeric month, or vector of months.}
+\item{mon}{Valid numeric month, or vector of months. If \code{NULL}, all months
+are included.}
 
 \item{minDate}{Date to start subsetting daily data. Must be specified in
 a valid iso-8601 (e.g. YYYY-MM-DD) format. May be provided as either a
-character or \link[base:Dates]{base::Date} class.}
+character or \link[base:Date]{base::Date} class.}
 
 \item{maxDate}{Date to end subsetting daily data.  Must be specified in
 a valid iso-8601 (e.g. YYYY-MM-DD) format. May be provided as either a
-character or \link[base:Dates]{base::Date} class.}
+character or \link[base:Date]{base::Date} class.}
 
 \item{dates}{A vector of daily dates to subset. Must be specified in
 a valid iso-8601 (e.g. YYYY-MM-DD) format. May be provided as either a
-character or \link[base:Dates]{base::Date} class.}
+character or \link[base:Date]{base::Date} class. Do not combine with \code{minDate} or
+\code{maxDate}.}
 
 \item{resolution}{The spatial resolution of the data, must be either "4km" or
-"800m". Required for all temporal periods.}
+"800m". If \code{NULL}, all resolutions are included.}
 
 \item{download_corrupt}{If \code{TRUE}, then any unreadable prism data are
 automatically re-downloaded.}
@@ -57,9 +56,6 @@ automatically re-downloaded.}
 \code{prism_archive_verify()} returns \code{TRUE} if all data are readable.
 Any prism data that are not readable are returned (folder names), whether
 they are re-downloaded or not.
-
-\code{check_corrupt()} returns \code{logical} indicating whether the process
-succeeded.
 }
 \description{
 \code{prism_archive_verify()} checks the data in the prism archive to ensure it
@@ -67,14 +63,11 @@ is valid, or at least can be read into R, i.e., it is not corrupt. The
 prism variable type, time period, etc. is specified the same as for
 \code{\link[=prism_archive_subset]{prism_archive_subset()}}. Any files that are not readable can automatically
 be re-downloaded.
-
-\code{check_corrupt()} is the deprecated version of
-\code{prism_archive_verify()}
 }
 \details{
-Under the hood, it uses \code{raster::stack()} and then \code{raster::rasterToPoints()}
-to determine if the bil files are readable. If both those files are able
-to successfully read the files, they are assumed to be valid/readable.
+Under the hood, it uses \code{terra::rast()} to determine if the PRISM data files
+are readable. If both those files are able to successfully read the files,
+they are assumed to be valid/readable.
 }
 \examples{
 \dontrun{

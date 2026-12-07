@@ -6,9 +6,9 @@
 #' [prism_archive_subset()]. Any files that are not readable can automatically 
 #' be re-downloaded.
 #' 
-#' Under the hood, it uses `raster::stack()` and then `raster::rasterToPoints()`
-#' to determine if the bil files are readable. If both those files are able 
-#' to successfully read the files, they are assumed to be valid/readable.
+#' Under the hood, it uses `terra::rast()` to determine if the PRISM data files 
+#' are readable. If both those files are able to successfully read the files, 
+#' they are assumed to be valid/readable.
 #' 
 #' @inheritParams prism_archive_subset
 #' 
@@ -53,7 +53,11 @@ prism_archive_verify <- function(type, temp_period, years = NULL, mon = NULL,
     mpb <- txtProgressBar(min = 0, max =length(dl_url), style = 3)
     
     for(i in seq_along(dl_url)){
-      prism_webservice(dl_url[i], keepZip)
+      prism_webservice(
+        dl_url[i],
+        keepZip = keepZip,
+        normals = grepl("avg_30y", dl_files[i])
+      )
       setTxtProgressBar(mpb, i)
     }
     
@@ -63,90 +67,6 @@ prism_archive_verify <- function(type, temp_period, years = NULL, mon = NULL,
   } 
   
   dl_files
-}
-
-
-#' @description `check_corrupt()` is the deprecated version of 
-#' `prism_archive_verify()`
-#'
-#' @inheritParams get_prism_dailys
-#'
-#' @return `check_corrupt()` returns `logical` indicating whether the process 
-#' succeeded.
-#'
-#' @export
-#' @rdname prism_archive_verify
-check_corrupt <- function(type, minDate = NULL, maxDate = NULL, dates = NULL) {
-  .Deprecated("prism_archive_verify()")
-  
-  type <- match.arg(type, prism_vars())
-  dates <- gen_dates(minDate = minDate, maxDate = maxDate, dates = dates)
-  
-  # Use 4km as default resolution for backward compatibility
-  folders_to_check <- prism_archive_subset(type, "daily", dates = dates, resolution = "4km")
-  
-  # Check for missing dates:
-  folders_dates <- stringr::str_extract(folders_to_check, "[0-9]{8}")
-  folders_dates <- as.Date(folders_dates, "%Y%m%d")
-  dates_missing <- as.Date(setdiff(dates, folders_dates), origin = "1970-01-01")
-  if (length(dates_missing) > 0) {
-    stop(
-      paste0("PRISM-", type, " days missing for: ", 
-             paste(dates_missing, collapse = ", "))
-    )
-  }
-  file_folders <- paste0(prism_get_dl_dir(), "/", folders_to_check)
-  files_to_check <- file.path(file_folders, paste0(folders_to_check, ".bil"))
-  
-  files_to_check_tmp <- files_to_check
-  files_to_check_tmp_old <- files_to_check
-  it_worked <- FALSE
-  try_number <- 1
-  while (!it_worked & try_number <= 10) {
-    it_worked <- TRUE
-    # Do not use quick = TRUE here as it won't check if the files are corrupted.
-    tryCatch(
-      {
-        my_stack <- raster::stack(files_to_check_tmp)
-        # the following catches issues with bil files that are readable but 
-        # will not convert to good data
-        # rr <- raster::rasterToPoints(my_stack)
-      },
-      error = function(e) {
-        message(e)
-        it_worked <<- FALSE
-        broken <- stringr::str_extract(
-          as.character(e), 
-          "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]"
-        )
-        date_broken <- as.Date(broken, "%Y%m%d")
-        # Remaining files to process
-        file_i <- seq_len(files_to_check) >= which(folders_dates == date_broken)
-        files_to_check_tmp <<- files_to_check[file_i]
-        unlink(grep(broken, file_folders, value = TRUE), recursive = TRUE)
-        message(
-          "Redownloading PRISM file type = ", type, " and date = ", date_broken
-        )
-        
-        prism::get_prism_dailys(
-          type = type, 
-          dates = date_broken, 
-          keepZip = FALSE,
-          resolution = "4km"
-        )
-        
-        if (identical(files_to_check_tmp_old, files_to_check_tmp)) {
-          try_number <<- try_number + 1
-        }
-        files_to_check_tmp_old <<- files_to_check_tmp
-        if (length(files_to_check_tmp) == 0) {
-          it_worked <- TRUE
-        }
-      }
-    )
-  }
-  
-  return(it_worked)
 }
 
 pd_is_readable <- function(pd) {
@@ -167,35 +87,7 @@ folder_to_url <- function(pd, resolution = "4km") {
   
   for (i in seq_along(pd)) {
     folder <- pd[i]
-    web_service_version <- ifelse(grepl("PRISM", folder), "v1", "v2")
-    
-    if (web_service_version == "v1") {
-      # Parse webservice v1 folder names
-      parts <- stringr::str_split(folder, "_", simplify = TRUE)
-      
-      if (parts[3] == "30yr") {
-        # Normals - use FTP service
-        var_type <- parts[2]
-        resolution_part <- stringr::str_remove(parts[5], "M[0-9]")
-        time_part <- parts[6]
-        
-        # Convert annual to "14" for normals
-        if (time_part == "annual") {
-          time_part <- "14"
-        }
-        
-        urls <- c(urls, gen_prism_url(time_part, var_type, resolution, 
-                                      service = "ftp_v2_normals_bil"))
-      } else {
-        # Non-normals - use webservice v2
-        var_type <- parts[2]
-        date_part <- parts[5]
-        
-        urls <- c(urls, gen_prism_url(date_part, var_type, resolution))
-      }
-    } else {
-      # Parse webservice v2 folder names
-      parts <- stringr::str_split(folder, "_", simplify = TRUE)
+    parts <- stringr::str_split(folder, "_", simplify = TRUE)
       var_type <- parts[2]
       date_part <- parts[5]
       
@@ -208,23 +100,13 @@ folder_to_url <- function(pd, resolution = "4km") {
         file_resolution <- resolution  # fallback to provided resolution
       }
       
-      if (grepl('avg', folder)) {
-        service_part <- 'ftp_v2_normals_bil'
-        date_part <- substring(date_part, 5) 
+      if (grepl("avg", folder)) {
+        date_part <- substring(date_part, 5)
+        if (identical(date_part, "")) date_part <- "14"
+        urls <- c(urls, gen_prism_normals_url(date_part, var_type, file_resolution))
+      } else {
+        urls <- c(urls, gen_prism_url(date_part, var_type, file_resolution))
       }
-      else(
-        service_part <- 'web_service_v2'
-      )
-      
-      urls <- c(
-        urls, 
-        gen_prism_url(
-          date_part, 
-          var_type, 
-          file_resolution, 
-          ts_service = service_part
-      ))
-    }
   }
   
   urls
